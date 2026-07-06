@@ -24,3 +24,8 @@ DEVCONTAINER_JSON="$BATS_TEST_DIRNAME/../container/devcontainer.json"
     run jq -e '.postStartCommand | contains("docker.sock") | not' "$DEVCONTAINER_JSON"
     [[ "$status" -eq 0 ]]
 }
+
+@test "devcontainer.json does not use host networking" {
+    run jq -e '(.runArgs // []) | map(select(. == "--network=host")) | length == 0' "$DEVCONTAINER_JSON"
+    [[ "$status" -eq 0 ]]
+}

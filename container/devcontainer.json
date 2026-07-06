@@ -20,8 +20,9 @@
     }
   },
   "runArgs": [
-    "--network=host"
+    "--add-host=host.docker.internal:host-gateway"
   ],
+  "forwardPorts": [3000, 5173, 8000, 8080],
   "containerEnv": {
     "DEVCONTAINER": "true",
     "NODE_OPTIONS": "--max-old-space-size=4096",
