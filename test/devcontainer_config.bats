@@ -29,3 +29,23 @@ DEVCONTAINER_JSON="$BATS_TEST_DIRNAME/../container/devcontainer.json"
     run jq -e '(.runArgs // []) | map(select(. == "--network=host")) | length == 0' "$DEVCONTAINER_JSON"
     [[ "$status" -eq 0 ]]
 }
+
+@test "devcontainer.json backs /home/node/.claude with a named volume, not a direct host bind" {
+    run jq -e '.mounts | map(select(contains("target=/home/node/.claude,") and contains("type=volume"))) | length == 1' "$DEVCONTAINER_JSON"
+    [[ "$status" -eq 0 ]]
+}
+
+@test "devcontainer.json mounts host ~/.claude readonly as a seed source" {
+    run jq -e '.mounts | map(select(contains("target=/home/node/.claude-host") and contains("readonly"))) | length == 1' "$DEVCONTAINER_JSON"
+    [[ "$status" -eq 0 ]]
+}
+
+@test "devcontainer.json still pins settings.json readonly" {
+    run jq -e '.mounts | map(select(contains("settings.json") and contains("readonly"))) | length == 1' "$DEVCONTAINER_JSON"
+    [[ "$status" -eq 0 ]]
+}
+
+@test "devcontainer.json seeds the writable claude volume from the readonly host copy" {
+    run jq -e '.postCreateCommand | contains("claude-host") and contains("cp")' "$DEVCONTAINER_JSON"
+    [[ "$status" -eq 0 ]]
+}

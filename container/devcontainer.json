@@ -32,7 +32,8 @@
     "PI_CODING_AGENT_DIR": "/home/node/.pi/agent"
   },
   "mounts": [
-    "source=${localEnv:HOME}/.claude,target=/home/node/.claude,type=bind",
+    "source=${localEnv:HOME}/.claude,target=/home/node/.claude-host,type=bind,readonly",
+    "source=ralph-claude-home,target=/home/node/.claude,type=volume",
     "source=${localEnv:HOME}/.claude/settings.json,target=/home/node/.claude/settings.json,type=bind,readonly",
     "source=${localEnv:HOME}/.gitconfig,target=/home/node/.gitconfig.host,type=bind,readonly"
   ],
@@ -53,6 +54,7 @@
   },
   "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind,consistency=delegated",
   "workspaceFolder": "/workspace",
+  "postCreateCommand": "mkdir -p /home/node/.claude && cp -rn /home/node/.claude-host/. /home/node/.claude/ 2>/dev/null; true",
   "postStartCommand": "git config --global include.path /home/node/.gitconfig.host && git config --global --add safe.directory /workspace; if [ -d /home/node/.gnupg ]; then sudo chown node:node /home/node/.gnupg && sudo chmod 700 /home/node/.gnupg; fi",
   "waitFor": "postStartCommand"
 }
