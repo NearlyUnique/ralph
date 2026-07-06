@@ -11,9 +11,18 @@
   },
   "remoteUser": "node",
   "updateRemoteUserUID": true,
+  "privileged": true,
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {
+      "version": "latest",
+      "moby": true,
+      "dockerDashComposeVersion": "v2"
+    }
+  },
   "runArgs": [
-    "--network=host"
+    "--add-host=host.docker.internal:host-gateway"
   ],
+  "forwardPorts": [3000, 5173, 8000, 8080],
   "containerEnv": {
     "DEVCONTAINER": "true",
     "NODE_OPTIONS": "--max-old-space-size=4096",
@@ -23,10 +32,10 @@
     "PI_CODING_AGENT_DIR": "/home/node/.pi/agent"
   },
   "mounts": [
-    "source=${localEnv:HOME}/.claude,target=/home/node/.claude,type=bind",
+    "source=${localEnv:HOME}/.claude,target=/home/node/.claude-host,type=bind,readonly",
+    "source=ralph-claude-home,target=/home/node/.claude,type=volume",
     "source=${localEnv:HOME}/.claude/settings.json,target=/home/node/.claude/settings.json,type=bind,readonly",
-    "source=${localEnv:HOME}/.gitconfig,target=/home/node/.gitconfig.host,type=bind,readonly",
-    "source=/var/run/docker.sock,target=/var/run/docker.sock,type=bind"
+    "source=${localEnv:HOME}/.gitconfig,target=/home/node/.gitconfig.host,type=bind,readonly"
   ],
   "customizations": {
     "vscode": {
@@ -45,6 +54,7 @@
   },
   "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind,consistency=delegated",
   "workspaceFolder": "/workspace",
-  "postStartCommand": "sudo chmod 666 /var/run/docker.sock && git config --global include.path /home/node/.gitconfig.host && git config --global --add safe.directory /workspace; if [ -d /home/node/.gnupg ]; then sudo chown node:node /home/node/.gnupg && sudo chmod 700 /home/node/.gnupg; fi",
+  "postCreateCommand": "mkdir -p /home/node/.claude && cp -rn /home/node/.claude-host/. /home/node/.claude/ 2>/dev/null; true",
+  "postStartCommand": "git config --global include.path /home/node/.gitconfig.host && git config --global --add safe.directory /workspace; if [ -d /home/node/.gnupg ]; then sudo chown node:node /home/node/.gnupg && sudo chmod 700 /home/node/.gnupg; fi",
   "waitFor": "postStartCommand"
 }

@@ -494,6 +494,42 @@ MKDIREOF
     run ! grep -q "target=/home/node/.pi" "$DEVCONTAINER_CALL_LOG"
 }
 
+# ─── SSH mount vs. agent forwarding tests ───────────────────────────────────
+# ~/.ssh is only mounted as a fallback when no SSH agent is available — agent
+# forwarding never exposes raw private key material to the sandbox.
+
+@test "sandbox forwards SSH agent and skips ~/.ssh mount when SSH_AUTH_SOCK is set" {
+    setup_sandbox_mock
+    local fake_home="$TEST_DIR/fake-home"
+    mkdir -p "$fake_home/.ssh"
+    export SSH_AUTH_SOCK="$TEST_DIR/fake.sock"
+    HOME="$fake_home" run "$RALPH" sandbox
+    [[ "$status" -eq 0 ]]
+    grep -qF "type=bind,source=$SSH_AUTH_SOCK,target=/tmp/ssh-agent.sock" "$DEVCONTAINER_CALL_LOG"
+    run ! grep -q "target=/home/node/.ssh" "$DEVCONTAINER_CALL_LOG"
+}
+
+@test "sandbox mounts ~/.ssh when no SSH agent is available" {
+    setup_sandbox_mock
+    local fake_home="$TEST_DIR/fake-home"
+    mkdir -p "$fake_home/.ssh"
+    unset SSH_AUTH_SOCK
+    HOME="$fake_home" run "$RALPH" sandbox
+    [[ "$status" -eq 0 ]]
+    grep -qF "type=bind,source=$fake_home/.ssh,target=/home/node/.ssh" "$DEVCONTAINER_CALL_LOG"
+    [[ "$output" == *"no SSH agent detected"* ]]
+}
+
+@test "sandbox skips ~/.ssh mount when neither agent nor ~/.ssh directory exist" {
+    setup_sandbox_mock
+    local fake_home="$TEST_DIR/fake-home"
+    mkdir -p "$fake_home"
+    unset SSH_AUTH_SOCK
+    HOME="$fake_home" run "$RALPH" sandbox
+    [[ "$status" -eq 0 ]]
+    run ! grep -q "target=/home/node/.ssh" "$DEVCONTAINER_CALL_LOG"
+}
+
 @test "sandbox hash detection fails when no hashing command exists" {
     # Test the detection logic directly in a subshell with an empty PATH;
     # command is a bash builtin so it works even without PATH entries.
