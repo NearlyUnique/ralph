@@ -346,9 +346,6 @@ cmd_sandbox() {
     mounts+=("type=bind,source=$ralph_bin,target=/usr/local/bin/ralph")
     mounts+=("type=bind,source=$CONFIG_DIR,target=/home/node/.config/ralph")
 
-    if [[ -d "$HOME/.ssh" ]]; then
-        mounts+=("type=bind,source=$HOME/.ssh,target=/home/node/.ssh")
-    fi
     if [[ -d "$HOME/.config/gh" ]]; then
         mounts+=("type=bind,source=$HOME/.config/gh,target=/home/node/.config/gh")
     fi
@@ -362,10 +359,21 @@ cmd_sandbox() {
         mounts+=("type=bind,source=$HOME/.pi,target=/home/node/.pi")
     fi
 
+    # Prefer SSH agent forwarding over mounting ~/.ssh: forwarding a live agent
+    # socket never exposes private key bytes to the sandbox, whereas mounting
+    # the key files does — and a readonly mount would not fix that, since
+    # readonly only blocks modification, not exfiltration. Only fall back to
+    # mounting ~/.ssh when no agent is available.
     local ssh_env=()
     if [[ -n "${SSH_AUTH_SOCK:-}" ]]; then
         mounts+=("type=bind,source=$SSH_AUTH_SOCK,target=/tmp/ssh-agent.sock")
         ssh_env=("--remote-env" "SSH_AUTH_SOCK=/tmp/ssh-agent.sock")
+    elif [[ -d "$HOME/.ssh" ]]; then
+        echo "Warning: no SSH agent detected (SSH_AUTH_SOCK is unset); mounting ~/.ssh" >&2
+        echo "read-write into the sandbox instead. This exposes private key material" >&2
+        echo "to code running inside the container. Start an ssh-agent and run" >&2
+        echo "'ssh-add' before launching the sandbox to avoid this." >&2
+        mounts+=("type=bind,source=$HOME/.ssh,target=/home/node/.ssh")
     fi
 
     # GPG agent forwarding — lets the build loop sign commits with the host key
