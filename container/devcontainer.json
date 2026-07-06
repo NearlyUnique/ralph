@@ -11,6 +11,14 @@
   },
   "remoteUser": "node",
   "updateRemoteUserUID": true,
+  "privileged": true,
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {
+      "version": "latest",
+      "moby": true,
+      "dockerDashComposeVersion": "v2"
+    }
+  },
   "runArgs": [
     "--network=host"
   ],
@@ -25,8 +33,7 @@
   "mounts": [
     "source=${localEnv:HOME}/.claude,target=/home/node/.claude,type=bind",
     "source=${localEnv:HOME}/.claude/settings.json,target=/home/node/.claude/settings.json,type=bind,readonly",
-    "source=${localEnv:HOME}/.gitconfig,target=/home/node/.gitconfig.host,type=bind,readonly",
-    "source=/var/run/docker.sock,target=/var/run/docker.sock,type=bind"
+    "source=${localEnv:HOME}/.gitconfig,target=/home/node/.gitconfig.host,type=bind,readonly"
   ],
   "customizations": {
     "vscode": {
@@ -45,6 +52,6 @@
   },
   "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind,consistency=delegated",
   "workspaceFolder": "/workspace",
-  "postStartCommand": "sudo chmod 666 /var/run/docker.sock && git config --global include.path /home/node/.gitconfig.host && git config --global --add safe.directory /workspace; if [ -d /home/node/.gnupg ]; then sudo chown node:node /home/node/.gnupg && sudo chmod 700 /home/node/.gnupg; fi",
+  "postStartCommand": "git config --global include.path /home/node/.gitconfig.host && git config --global --add safe.directory /workspace; if [ -d /home/node/.gnupg ]; then sudo chown node:node /home/node/.gnupg && sudo chmod 700 /home/node/.gnupg; fi",
   "waitFor": "postStartCommand"
 }
