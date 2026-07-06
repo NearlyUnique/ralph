@@ -51,9 +51,11 @@ Ralph is a single Bash script (`ralph`) with these commands:
 
 Uses the `devcontainer` CLI to manage container lifecycle. Key details:
 - Base image: Node.js 20 with Claude Code, gh, git, zsh, jq, ripgrep, Bun, uv, SDKMAN
-- Mounts: workspace, `~/.claude`, `~/.gitconfig`, `~/.ssh`, Docker socket, SSH agent, ralph binary
+- Mounts: workspace, ralph binary. `~/.claude` is mounted read-only and seeded once (via `postCreateCommand`) into an isolated `ralph-claude-home` volume, so the sandbox can never write back to the host's real Claude config/session state; `~/.claude/settings.json` stays pinned read-only from the host at all times. `~/.gitconfig` is read-only. SSH agent forwarding (`SSH_AUTH_SOCK`) is preferred over mounting `~/.ssh`; the raw key directory is only mounted (read-write, with a warning) as a fallback when no agent is running.
+- Docker access is provided by the `docker-in-docker` devcontainer feature (an isolated nested dockerd), not by bind-mounting the host's `/var/run/docker.sock` — code in the sandbox cannot reach or control the host's real Docker daemon.
+- Runs on the default bridge network (not `--network=host`); `host.docker.internal` reaches host-side services, `forwardPorts` exposes sandbox-started services to the host.
 - Shell history persists via Docker volumes keyed by a hash of the workspace path
-- Runs as `node` user with passwordless sudo
+- Runs as `node` user with passwordless sudo. `no-new-privileges`/`cap-drop=ALL` are intentionally omitted — they would break `sudo` and conflict with the docker-in-docker feature's privilege requirements.
 
 ### Installation layout
 
